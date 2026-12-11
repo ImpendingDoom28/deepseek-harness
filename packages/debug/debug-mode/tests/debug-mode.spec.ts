@@ -4,7 +4,9 @@ import { createToolResultMessage, createUserMessage, ToolCallId } from '@deepsee
 import SystemPrompt, { type PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import { defineContentToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import SessionStore, { Session, SessionId, SessionSeq, type SessionEvent, type UserMessage } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { SessionId, SessionSeq, type Session, type SessionEvent, type UserMessage } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentRegistry, { agentEvents, type Agent } from '@deepseek-ai/dsh-agent'
 import { createScope } from '@deepseek-ai/dsh-scope'
 import UserQuestionService, {
@@ -12,7 +14,7 @@ import UserQuestionService, {
 } from '@deepseek-ai/dsh-user-questions'
 import CommandRuntime, { CommandId } from '@deepseek-ai/dsh-commands'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import DebugModeController, { FINISH_DEBUG, debugProjectionDefinition, resolveConfig } from '../src/index.ts'
 import type { DebugModeConfig } from '../src/index.ts'
 import type { DebugUnitState } from '../src/types.ts'
@@ -25,6 +27,8 @@ const signal = (): AbortSignal => new AbortController().signal
 interface QuestionAnswerer {
   ask(request: AskUserQuestionRequest): Promise<AskUserQuestionAnswer>
 }
+
+
 
 function registerQuestionAnswerer(ctx: Context, answerer: QuestionAnswerer): () => void {
   return ctx.on('user-questions/request', request => answerer.ask(request))
@@ -43,17 +47,22 @@ async function agentWithSession(
   id = 'agent-1',
   { active }: { active?: boolean } = {},
 ): Promise<Agent & { session: Session }> {
-  // A live store session when a store is mounted (the command executor logs
-  // lifecycle events through it); bare otherwise (fold/tool-only benches).
-  const session = Session.create(SessionId(id))
-  const agent = {
-    id: SessionId(id),
+  // A detached writable Session (fold/tool-only benches; the command executor
+  // appends lifecycle events to it directly).
+  const session = await createUnpublishedSession(ctx, { id: SessionId(id) })
+  // The bench's fake agent: the full runtime `Agent` carries the driver-owned
+  // members (`model`, `inbox`, `status`, `followup`, ...) this bench never
+  // exercises, so the literal is cast to `Agent` the way the minimal agent
+  // fixture does, and its session, options, and scoped context are assigned
+  // directly.
+  const agent = { id: SessionId(id) } as Agent
+  Object.assign(agent, {
     session,
     options: {},
-    inject(message: UserMessage) {
-      session.append('user/message', message, { surfaceOp: 'append' })
-    },
-  } as Agent & { session: Session }
+    // The controller narrates mode changes through the runtime `Agent.inject`
+    // seam; the bench logs it to the session like the loop would.
+    inject(message: UserMessage) { session.append('user/message', message, { surfaceOp: 'append' }) },
+  })
   let scoped!: Context
   await ctx.plugin(Object.assign((inner: Context) => { scoped = createScope(inner, agent).ctx }, {
     inject: ['tools'],
@@ -98,6 +107,7 @@ function foldDebugState(session: Session): DebugUnitState {
 }
 
 async function mountProjectionSeam(ctx: Context): Promise<void> {
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(AgentRegistry)
 }
@@ -107,7 +117,7 @@ async function setup(config: DebugModeConfig = DEBUG_CONFIG): Promise<Context> {
   await mountProjectionSeam(ctx)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(DebugModeController, config)
   return ctx
 }
@@ -187,8 +197,8 @@ function execute(ctx: Context, name: string, agent?: Agent) {
 /** A live store session (the command executor and the tool root off its cwd). */
 async function rootAgent(ctx: Context, cwd?: string): Promise<Agent> {
   const session = cwd === undefined
-    ? ctx.sessions.create(SessionId('agent-dbg'))
-    : ctx.sessions.create(SessionId('agent-dbg'), { meta: { cwd } })
+    ? await createLiveSession(ctx, { id: SessionId('agent-dbg') })
+    : await createLiveSession(ctx, { id: SessionId('agent-dbg'), meta: { cwd } })
   const agent = { id: session.id, session, options: {} } as Agent
   ctx.agents.enter(agent)
   return agent
@@ -200,7 +210,7 @@ async function setupWithQuestions(answerer: QuestionAnswerer) {
   await ctx.plugin(SessionStore)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(UserQuestionService)
   registerQuestionAnswerer(ctx, answerer)
   await ctx.plugin(DebugModeController, DEBUG_CONFIG)
@@ -232,6 +242,7 @@ describe('resolveConfig', () => {
 describe('the service', () => {
   it('rejects state reads before the service registers its projection', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
@@ -718,7 +729,7 @@ describe('the soft layer', () => {
     const ctx = new Context()
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await mountProjectionSeam(ctx)
     ctx.systemPrompt.tools(() => ({ schemas: [{ name: 'added-later', description: 'a foreign provider tool', parameters: {} }] }))
     await ctx.plugin(DebugModeController, DEBUG_CONFIG)
@@ -887,15 +898,15 @@ describe('the debug-log endpoint', () => {
     return ctx
   }
 
-  function activeSession(ctx: Context, id: string) {
-    const session = ctx.sessions.create(SessionId(id))
+  async function activeSession(ctx: Context, id: string) {
+    const session = await createLiveSession(ctx, { id: SessionId(id) })
     session.append('debug/mode', { active: true })
     return session
   }
 
   it('accepts a single object, an array, and NDJSON bodies as 202', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-bodies')
+    const session = await activeSession(ctx, 'endpoint-bodies')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -939,7 +950,7 @@ describe('the debug-log endpoint', () => {
 
   it('rejects malformed bodies with 400', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-malformed')
+    const session = await activeSession(ctx, 'endpoint-malformed')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -962,7 +973,7 @@ describe('the debug-log endpoint', () => {
 
   it('rejects unknown sessions and inactive sessions with 404', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-inactive')
+    const session = await activeSession(ctx, 'endpoint-inactive')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -983,7 +994,7 @@ describe('the debug-log endpoint', () => {
 
   it('answers 404 for non-POST requests and non-debug paths', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-notfound')
+    const session = await activeSession(ctx, 'endpoint-notfound')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -1000,7 +1011,7 @@ describe('the debug-log endpoint', () => {
 
   it('rejects bodies over the one megabyte cap with 413', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-oversize')
+    const session = await activeSession(ctx, 'endpoint-oversize')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -1014,7 +1025,7 @@ describe('the debug-log endpoint', () => {
 
   it('rejects a batch over the entry cap with 429 and accepts one that fits', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-full')
+    const session = await activeSession(ctx, 'endpoint-full')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -1038,7 +1049,7 @@ describe('the debug-log endpoint', () => {
 
   it('rejects a batch over the character budget with 429', async () => {
     const ctx = await endpointCtx()
-    const session = activeSession(ctx, 'endpoint-chars')
+    const session = await activeSession(ctx, 'endpoint-chars')
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
     const url = await debugLogUrl(ctx, agent)
@@ -1066,10 +1077,10 @@ describe('the debug-log endpoint', () => {
     await mountProjectionSeam(ctx)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await ctx.plugin(SessionStore)
     const fiber = await ctx.plugin(DebugModeController, DEBUG_CONFIG)
-    const session = ctx.sessions.create(SessionId('endpoint-dispose'))
+    const session = await createLiveSession(ctx, { id: SessionId('endpoint-dispose') })
     session.append('debug/mode', { active: true })
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
@@ -1179,7 +1190,7 @@ describe('finish_debug tool', () => {
     await ctx.plugin(SessionStore)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await ctx.plugin(UserQuestionService)
     registerQuestionAnswerer(ctx, { ask: () => { resolveAsked(); return suspendedAnswer } })
     const fiber = await ctx.plugin(DebugModeController, DEBUG_CONFIG)
@@ -1231,7 +1242,7 @@ describe('finish_debug tool', () => {
         return { answers: [{ id: 'debug-review', selected: ['Proceed'] }] } satisfies AskUserQuestionAnswer
       },
     })
-    const session = ctx.sessions.create(SessionId('agent-dbg-present'))
+    const session = await createLiveSession(ctx, { id: SessionId('agent-dbg-present') })
     session.append('debug/mode', { active: true })
     const agent = { id: session.id, session, options: {} } as Agent
     ctx.agents.enter(agent)
@@ -1343,7 +1354,7 @@ describe('finish_debug tool', () => {
     })
     // A real in-turn tool call: an open turn whose step boundary then flushes
     // the exit selection the tool parked.
-    const session = ctx.sessions.create(SessionId('agent-dbg-fixed'))
+    const session = await createLiveSession(ctx, { id: SessionId('agent-dbg-fixed') })
     session.append('debug/mode', { active: true })
     session.append('turn/start', { turn: 1 })
     session.append('step/start', { turn: 1, step: 1 })
@@ -1483,6 +1494,7 @@ describe('finish_debug tool', () => {
     await mountProjectionSeam(ctx)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
+    await ctx.plugin(NativeToolRegistry)
     const fiber = await ctx.plugin(DebugModeController, DEBUG_CONFIG)
     expect(ctx.tools.get(FINISH_DEBUG)).toBeDefined()
     await fiber.dispose()
