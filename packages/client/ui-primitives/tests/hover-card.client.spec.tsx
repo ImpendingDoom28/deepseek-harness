@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HoverCard, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import { POINTER_GRACE_MS } from '../src/pointer-grace.ts'
+import { HoverCard, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { POINTER_GRACE_MS } from '../src/client/pointer-grace.ts'
 
 afterEach(cleanup)
 beforeEach(() => {
@@ -719,4 +719,15 @@ it('flips inline media above a bottom link and constrains it without covering th
   fireEvent.resize(window)
   expect(card.style.top).toBe('42px')
   expect(Number.parseFloat(card.style.maxHeight)).toBe(window.innerHeight - 50)
+})
+
+it('supports start-side placement, custom gap, and app theme surface on compact cards', () => {
+  render(<HoverCard side="start" gap={16} surface="theme" anchor={<button>row</button>} content={<span>details</span>} />)
+  const wrapper = screen.getByRole('button').parentElement!
+  fireEvent.pointerEnter(wrapper)
+  act(() => { vi.advanceTimersByTime(500) })
+  const card = screen.getByText('details').parentElement as HTMLElement
+  expect(card.style.getPropertyValue('--dsh-hover-card-gap')).toBe('16px')
+  expect(card.className).toContain('compactStart')
+  expect(card.className).toContain('surfaceTheme')
 })

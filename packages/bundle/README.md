@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This group maps the installable patch layers used by `dsh --profile`. Each package declares `dsh.bundle.patch`; the launcher stacks those patch documents to assemble a named profile. The `web`, `headless`, `acp`, and `sdk` profiles build on `dsh-base`, and `sdk-minimal` supplies its complete tree in one bundle. `searxng` is not a profile template but an optional bundle — shipped switched off and enabled per profile through the plugin manager — that re-points the `web` seam's search to keyless SearXNG. Domain packages can declare additional layers outside this directory.
+This group maps the installable patch layers used by `dsh --profile`. Each package declares `dsh.bundle.patch`; the launcher stacks those patch documents to assemble a named profile. The `web`, `headless`, `acp`, `sdk`, and `sdk-preset` profiles build on `dsh-base`, and `sdk-minimal` supplies its complete tree in one bundle. `searxng` is not a profile template but an optional bundle — shipped switched off and enabled per profile through the plugin manager — that re-points the `web` seam's search to keyless SearXNG. Domain packages can declare additional layers outside this directory.
 
 ## Table of Contents
 
@@ -28,6 +28,7 @@ This group maps the installable patch layers used by `dsh --profile`. Each packa
 | [`headless`](headless/README.md) | One-shot command-line task application over base | `headless-runner` |
 | [`searxng`](searxng/README.md) | Optional bundle: keyless self-hosted SearXNG web search | re-points the `web` row to the `searxng` search provider |
 | [`sdk-app`](sdk-app/README.md) | SDK JSON-RPC stdio application over base | mounts the SDK server |
+| [`sdk-preset`](sdk-preset/README.md) | The Web app's agent presets over the SDK application | — (patch only) |
 | [`sdk-minimal`](sdk-minimal/README.md) | Standalone minimal SDK application without base or Web | — (complete patch tree) |
 
 In-box bundles resolve from the dsh installation; out-of-tree bundles install into a profile through `dsh plugin --profile <name> add <package>`.

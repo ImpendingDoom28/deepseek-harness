@@ -12,7 +12,7 @@ import UserQuestionService, {
 } from '@deepseek-ai/dsh-user-questions'
 import CommandRuntime, { CommandId } from '@deepseek-ai/dsh-commands'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import DebugModeController, { FINISH_DEBUG, debugProjectionDefinition, resolveConfig } from '../src/index.ts'
 import type { DebugModeConfig } from '../src/index.ts'
 import type { DebugUnitState } from '../src/types.ts'
@@ -107,7 +107,7 @@ async function setup(config: DebugModeConfig = DEBUG_CONFIG): Promise<Context> {
   await mountProjectionSeam(ctx)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(DebugModeController, config)
   return ctx
 }
@@ -200,7 +200,7 @@ async function setupWithQuestions(answerer: QuestionAnswerer) {
   await ctx.plugin(SessionStore)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(UserQuestionService)
   registerQuestionAnswerer(ctx, answerer)
   await ctx.plugin(DebugModeController, DEBUG_CONFIG)
@@ -718,7 +718,7 @@ describe('the soft layer', () => {
     const ctx = new Context()
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await mountProjectionSeam(ctx)
     ctx.systemPrompt.tools(() => ({ schemas: [{ name: 'added-later', description: 'a foreign provider tool', parameters: {} }] }))
     await ctx.plugin(DebugModeController, DEBUG_CONFIG)
@@ -1066,7 +1066,7 @@ describe('the debug-log endpoint', () => {
     await mountProjectionSeam(ctx)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await ctx.plugin(SessionStore)
     const fiber = await ctx.plugin(DebugModeController, DEBUG_CONFIG)
     const session = ctx.sessions.create(SessionId('endpoint-dispose'))
@@ -1179,7 +1179,7 @@ describe('finish_debug tool', () => {
     await ctx.plugin(SessionStore)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(ToolRuntime)
-    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(NativeToolRegistry)
     await ctx.plugin(UserQuestionService)
     registerQuestionAnswerer(ctx, { ask: () => { resolveAsked(); return suspendedAnswer } })
     const fiber = await ctx.plugin(DebugModeController, DEBUG_CONFIG)
