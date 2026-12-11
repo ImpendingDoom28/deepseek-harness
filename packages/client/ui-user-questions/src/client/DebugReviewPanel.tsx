@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Button, IconEditOutlineRegular, MarkdownText, StateDot,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PendingQuestion, DebugReview, QuestionComposerProps } from './contract/slots.ts'
 import css from './DebugReviewPanel.module.css'
 
@@ -32,7 +32,7 @@ export function DebugReviewPanel({ pending, review, t }: DebugReviewPanelProps) 
   // hide the panel. A failed send re-enables the buttons and shows the error.
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const settle = (send: () => Promise<void>, remote = false): void => {
+  const settle = useCallback((send: () => Promise<void>, remote = false): void => {
     setBusy(true)
     setError(null)
     void send()
@@ -45,10 +45,15 @@ export function DebugReviewPanel({ pending, review, t }: DebugReviewPanelProps) 
         setBusy(false)
         setError(cause instanceof Error ? cause.message : String(cause))
       })
-  }
-  const decide = (label: string): void => {
+  }, [pending, t])
+  const decide = useCallback((label: string): void => {
     settle(() => pending.answer({ answers: [{ id: review.id, selected: [label] }] }), pending.snapshot().channel === 'rpc')
-  }
+  }, [settle, pending, review.id])
+  const dismiss = useCallback((): void => { settle(() => pending.dismiss()) }, [settle, pending])
+  const decideProceed = useCallback((): void => { decide(review.proceed.label) }, [decide, review.proceed.label])
+  const decideMarkFixed = useCallback((): void => {
+    if (review.markFixed !== undefined) decide(review.markFixed.label)
+  }, [decide, review.markFixed])
   const markdownLabels = useMemo(() => ({
     code: { copyLabel: t('copy'), copiedLabel: t('copied') },
     footnotes: t('markdown.footnotes'),
@@ -70,21 +75,21 @@ export function DebugReviewPanel({ pending, review, t }: DebugReviewPanelProps) 
           <div className={css.actions}>
             <Button
               variant="outline" className={css.dismiss} icon={<IconEditOutlineRegular size={14} />}
-              disabled={busy} onClick={() => { settle(() => pending.dismiss()) }}
+              disabled={busy} onClick={dismiss}
             >
               {t('debug.dismiss')}
             </Button>
             {markFixed !== undefined && (
               <Button
                 variant="outline" {...tooltip(markFixed.description)}
-                disabled={busy} onClick={() => { decide(markFixed.label) }}
+                disabled={busy} onClick={decideMarkFixed}
               >
                 {t('debug.markFixed')}
               </Button>
             )}
             <Button
               variant="primary" {...tooltip(review.proceed.description)}
-              disabled={busy} onClick={() => { decide(review.proceed.label) }}
+              disabled={busy} onClick={decideProceed}
             >
               {t('debug.proceed')}
             </Button>

@@ -18,6 +18,7 @@ it('accepts props supplied by existing composer bar registrations', () => {
     'conversation.input.overlay': { kind: 'list', scope: 'session' },
     'conversation.input.permission': { kind: 'single', scope: 'session' },
     'conversation.input.plan': { kind: 'single', scope: 'session' },
+    'conversation.input.debug': { kind: 'single', scope: 'session' },
     'conversation.input.right': { kind: 'list', scope: 'session' },
   } satisfies ChildrenDecl
 
