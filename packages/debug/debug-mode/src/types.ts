@@ -8,7 +8,7 @@
  * @module @deepseek-ai/dsh-debug/types
  */
 
-import type { CommandId } from '@deepseek-ai/dsh-commands/brand'
+import type { CommandId } from '@deepseek-ai/dsh-commands/types'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /**

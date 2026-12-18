@@ -84,13 +84,6 @@ const chatState: ChatState = {
   locations: { getTurn: () => emptyKeys, getStep: () => emptyKeys },
   navigation: { items: () => [] },
   timeline: { turnOrder: [], turns: new Map() },
-  legacy: {
-    nodes: [],
-    turnTimings: new Map(),
-    turnEnds: new Map(),
-    partial: null,
-    runningCalls: [],
-  },
 }
 const trajectoryState: TrajectoryState = {
   eventNodes: [],
