@@ -1,14 +1,7 @@
 /**
- * Standard Session panel renderer for `sessionPanelActivities` sections: displays
- * active work (`attention` → `running` → `waiting`) followed by settled work
- * (`done`, `failed`, `canceled`, `inactive`) in one unified list. When folding
- * is active and hiding rows past up to four active items hides at least two
- * rows (preserving the `> 5` active threshold while avoiding one-row folds),
- * shows up to four active rows and holds the rest behind a compact fold toggle.
- * Computes elapsed/relative times automatically from numeric `time` timestamps
- * (or renders literal string labels directly), owns
- * the hover-revealed two-press stop confirmation, and dispatches custom status
- * overrides, hover-card bodies, and expanded drawers through keyed slots.
+ * Orders active work ahead of settled rows. Fold only when at least two rows would be hidden. The panel
+ * owns stop confirmation while keyed slots provide activity-specific details and actions.
+ * @see [Session activities and the Session island](../../README.md#session-activities-and-the-session-island)
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import {
@@ -309,6 +302,8 @@ function ActivityItemRow({
   const stopButtonRef = useRef<HTMLButtonElement>(null)
   // Keep the item hover card closed while hovering the stop button, which owns its own tooltip.
   const [onStopButton, setOnStopButton] = useState(false)
+  // Row-end controls name themselves in their own tooltips, so the hover card stays closed over them too.
+  const [onActions, setOnActions] = useState(false)
   const rowTime = rowTimeOf(item.status, item.time, now, t)
   const trailingTime = stopping ? t('activity.stop.stopping') : rowTime
   const statusLabel = stopping
@@ -389,20 +384,28 @@ function ActivityItemRow({
     bodyElement = <span className={css.rowBody}>{bodyContent}</span>
   }
 
-  let trailingAction: ReactNode = null
-  if (isExpand) {
-    trailingAction = (
-      <span className={css.chevron} aria-hidden="true" data-activity-action="expand">
-        <IconChevronDownOutlineRegular size={14} className={expanded ? css.chevronOpen : undefined} />
-      </span>
-    )
-  } else if (isGoto) {
-    trailingAction = (
+  // An activity's own row-end controls take the goto arrow's place: pressing the row already navigates.
+  const gotoArrow = isGoto
+    ? (
       <span className={css.gotoIcon} aria-hidden="true" data-activity-action="goto">
         <IconRightUpOutlineRegular size={14} />
       </span>
     )
-  }
+    : undefined
+  const actions = (
+    <span
+      className={css.actions}
+      data-activity-actions=""
+      onPointerEnter={() => { setOnActions(true) }}
+      onPointerLeave={() => { setOnActions(false) }}
+    >
+      {renderSlot(
+        'conversation.session.panel.activity.item.actions',
+        { itemId: item.id, status: item.status, dismissOverlay },
+        { entryKey: activityId, fallback: gotoArrow },
+      )}
+    </span>
+  )
 
   const rowLine = (
     <div
@@ -439,7 +442,12 @@ function ActivityItemRow({
           </button>
         </Tooltip>
       )}
-      {trailingAction}
+      {actions}
+      {isExpand && (
+        <span className={css.chevron} aria-hidden="true" data-activity-action="expand">
+          <IconChevronDownOutlineRegular size={14} className={expanded ? css.chevronOpen : undefined} />
+        </span>
+      )}
     </div>
   )
 
@@ -457,7 +465,7 @@ function ActivityItemRow({
         side="start"
         gap={16}
         surface="theme"
-        disabled={expanded || (onStopButton && stop !== undefined)}
+        disabled={expanded || onActions || (onStopButton && stop !== undefined)}
         content={<PanelDetails {...hoverDetails} body={hoverBody} />}
         anchor={rowLine}
       />
@@ -472,7 +480,7 @@ function ActivityItemRow({
 
 /** Props of one activity section in the Session panel. */
 export interface ActivitySectionProps {
-  /** Activity id, also keying the item status and expanded content slots. */
+  /** Activity id, also keying the item status, details, content, and actions slots. */
   readonly activityId: string
   /** Localized section title, used in accessible fold labels. */
   readonly sectionTitle: string

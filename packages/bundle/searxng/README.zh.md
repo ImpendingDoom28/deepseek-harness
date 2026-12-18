@@ -91,7 +91,7 @@ search:
 当你想深入了解该 bundle 或它选用的后端时，阅读这些页面。
 
 - [Bundle 包地图](../README.zh.md) —— 各 profile bundle 及其补丁层。
-- [随箱可选 bundle 说明](../../../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.zh.md) —— 可选 bundle 如何随箱关闭、如何被选中。
+- [随箱可选 bundle 说明](../../../.agents/notes/archived/process/2026-09-15-shipped-optional-bundles.md) —— 可选 bundle 如何随箱关闭、如何被选中。
 - [dsh-base](../base/README.zh.md) —— 该 bundle 重新指向的共享核心。
 - [dsh-headless](../headless/README.zh.md) —— 该 bundle 最常承载的一次性 runner。
 - [dsh-web-search-searxng](../../web/web-search-searxng/README.zh.md) —— 该层选用的无密钥 SearXNG 提供方。
