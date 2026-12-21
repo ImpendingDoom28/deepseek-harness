@@ -91,7 +91,7 @@ The layer applies after `dsh-base` in any composition that carries the base `web
 Read these pages when you want to go deeper into the bundle or the backend it selects.
 
 - [Bundle package map](../README.md) — the profile bundles and their layers.
-- [Shipped optional bundles note](../../../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md) — how optional bundles ship switched off and get selected.
+- [Shipped optional bundles note](../../../.agents/notes/archived/process/2026-09-15-shipped-optional-bundles.md) — how optional bundles ship switched off and get selected.
 - [dsh-base](../base/README.md) — the shared core the bundle re-points.
 - [dsh-headless](../headless/README.md) — the one-shot runner the bundle most often rides on.
 - [dsh-web-search-searxng](../../web/web-search-searxng/README.md) — the keyless SearXNG provider this layer selects.
