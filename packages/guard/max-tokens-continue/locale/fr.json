@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reprise lorsque la limite de jetons est atteinte",
+    "description": "Quand un tour se termine parce que la limite de jetons de sortie du modèle est atteinte, envoie automatiquement « continuer » pour que le modèle reprenne la réponse coupée."
+  }
+}

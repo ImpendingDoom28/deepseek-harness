@@ -431,6 +431,11 @@
     - id: timeout-policy
       name: '@deepseek-ai/dsh-tool-call-timeout-policy'
 
+    # Continues the session with "continue" when a turn ends at the output
+    # token limit, so the model resumes the cut-off reply without user action.
+    - id: max-tokens-continue
+      name: '@deepseek-ai/dsh-max-tokens-continue'
+
     - id: spill-local
       name: '@deepseek-ai/dsh-spill-local'
 

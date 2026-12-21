@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Fortsetzung bei Token-Limit",
+    "description": "Wenn eine Runde am Ausgaben-Token-Limit des Modells endet, wird automatisch „Weiter“ gesendet, damit das Modell die abgeschnittene Antwort fortsetzt."
+  }
+}
