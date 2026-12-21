@@ -73,6 +73,22 @@ describe('V3 to V4 source preservation', () => {
     expect(restore([ignorable]).events).toEqual([{ ...ignorable, type: 'plugin:external/required' }])
   })
 
+  it('migrates fork debug/mode and debug/log as native V4 events', () => {
+    const rows: SessionFormatEvent[] = [
+      { type: 'debug/mode', seq: 0, time: 1, data: { active: true } },
+      { type: 'debug/log', seq: 1, time: 2, data: { step: 'save', at: '2026-09-24T10:00:00.000Z', data: { code: 500 } } },
+    ]
+    const before = structuredClone(rows)
+    expect(migrate(rows).events).toEqual(rows)
+    expect(restore(rows).events).toEqual(rows)
+    const native = sessionFormatCatalog.createRestore({ type: 'session', ...header, version: 4 }, {
+      recovery: 'strict', validation: 'current',
+    })
+    for (const row of rows) native.decodeRow(row)
+    expect(native.finish().events).toEqual(rows)
+    expect(rows).toEqual(before)
+  })
+
   it('changes only the header version and retains event objects, payloads, timestamps, and coordinates', () => {
     const rows = [fact, delivery(3)]
     const before = JSON.stringify({ header, rows })
