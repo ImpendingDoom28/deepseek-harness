@@ -1,0 +1,70 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/guard/max-tokens-continue/README.md
+/:
+  en: 8595d32fac83d06e
+  zh: 15c0689f84be3d8c
+/deepseek-ai-dsh-max-tokens-continue:
+  en: a91c2f8b3c44b9e5
+  zh: ff681d4559e5dea2
+/deepseek-ai-dsh-max-tokens-continue/summary:
+  en: 504e7a112cbe1719
+  zh: 48ee3215ec47be38
+/deepseek-ai-dsh-max-tokens-continue/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 09388d293f9be9cb
+/deepseek-ai-dsh-max-tokens-continue/use-this-package:
+  en: 912cc97b1de0153a
+  zh: 82f536896bb5fb3f
+/deepseek-ai-dsh-max-tokens-continue/use-this-package/when-to-choose-it:
+  en: 58305a3e3148465d
+  zh: 5c32655b8559a9ba
+/deepseek-ai-dsh-max-tokens-continue/use-this-package/setting-it-up:
+  en: 2ca473ea6d7ffc46
+  zh: 41d01e6f5a170f04
+/deepseek-ai-dsh-max-tokens-continue/use-this-package/what-you-get:
+  en: d44f3a6c4f06df58
+  zh: f940e9084cd70ed2
+/deepseek-ai-dsh-max-tokens-continue/understand-the-implementation:
+  en: c4c79d4fae3cc438
+  zh: 005c50cc8d67a056
+/deepseek-ai-dsh-max-tokens-continue/understand-the-implementation/design-philosophy:
+  en: 2954515a1678d081
+  zh: 1dfbc875be7ec873
+/deepseek-ai-dsh-max-tokens-continue/understand-the-implementation/streak-tracking:
+  en: 623c5966a0aed912
+  zh: a9ff3dd8a0b4cff2
+/deepseek-ai-dsh-max-tokens-continue/understand-the-implementation/resume-delivery:
+  en: d47366902a3f3102
+  zh: 84cb80e62f7365e5
+/deepseek-ai-dsh-max-tokens-continue/understand-the-implementation/source-map:
+  en: 086ec75eb078a2dd
+  zh: 2e25e0f1aabd43c9
+/deepseek-ai-dsh-max-tokens-continue/further-exploration:
+  en: b3d3fda675ad26ae
+  zh: 201cb10bf3ba99a5
+/deepseek-ai-dsh-max-tokens-continue/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-max-tokens-continue/model-experience/continue-prompt-after-an-output-cap-turn:
+  en: 271decdbb3814a99
+  zh: 73be86a406983076
+/deepseek-ai-dsh-max-tokens-continue/model-experience/continue-prompt-after-an-output-cap-turn/what-the-model-sees:
+  en: 8866b5b822c50317
+  zh: c852cec3e2ad60bb
+/deepseek-ai-dsh-max-tokens-continue/model-experience/continue-prompt-after-an-output-cap-turn/what-the-model-sees/the-continue-prompt:
+  en: 25c1d98663ec9b11
+  zh: 9787dd4b6e9f7c1e
+/deepseek-ai-dsh-max-tokens-continue/model-experience/continue-prompt-after-an-output-cap-turn/token-effect:
+  en: 52aaa7d6f7f96939
+  zh: 36d783d2e5451c0e
+/deepseek-ai-dsh-max-tokens-continue/model-experience/continue-prompt-after-an-output-cap-turn/kv-cache-effect:
+  en: 48b9244cf86e256d
+  zh: 51155536aab03002
+/deepseek-ai-dsh-max-tokens-continue/known-limitations-and-deferred-work:
+  en: 59d30254c928986b
+  zh: d988a238b0669aff
+/deepseek-ai-dsh-max-tokens-continue/known-limitations-and-deferred-work/dev-note:
+  en: a80b6963b15643d0
+  zh: 0c2f59395b484ce7

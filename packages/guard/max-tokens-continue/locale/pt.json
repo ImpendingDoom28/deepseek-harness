@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Continuação ao atingir o limite de tokens",
+    "description": "Quando um turno termina porque o limite de tokens de saída do modelo foi atingido, envia automaticamente \"continuar\" para que o modelo retome a resposta interrompida."
+  }
+}
