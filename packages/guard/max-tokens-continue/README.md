@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Use this package to resume a reply the model cut off at its output token limit. When a turn ends with the `max-tokens` reason, the plugin queues one `continue` user message for the same session, and the model picks the reply back up without any user action. One prompt covers one cap streak, so an exhausted model cannot loop on the guard alone. The plugin has no configuration and ships enabled in the `dsh` base bundle.
+Use this package to resume a reply the model cut off at its output token limit. When a turn ends with the `max-tokens` reason, the plugin queues one `continue` user message for the same session, and the model picks the reply back up without any user action. One prompt covers one cap streak, so an exhausted model cannot loop on the guard alone. The plugin has no configuration and ships enabled in the `dsh` base bundle; the SDK profile disables it, because its client drives the resume itself.
 
 ## Table of Contents
 

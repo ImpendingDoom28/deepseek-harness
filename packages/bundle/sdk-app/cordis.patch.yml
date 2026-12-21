@@ -8,6 +8,12 @@
 - id: session-title-llm
   disabled: true
 
+# The SDK profile is client-driven: the client decides when to resume a reply
+# cut at the output cap (see `maxTokensAsSuccess` below), so the guard's
+# automatic "continue" would double-resume. Server-driven profiles keep it.
+- id: max-tokens-continue
+  disabled: true
+
 - id: typert-loader
   config:
     packages: ['@deepseek-ai/dsh-file-reference']
