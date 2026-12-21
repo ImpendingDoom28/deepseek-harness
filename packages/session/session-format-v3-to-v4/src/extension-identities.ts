@@ -19,6 +19,11 @@ export const RELEASED_V3_EVENT_TYPES: ReadonlySet<string> = new Set([
   'compaction/prune',
   'compaction/start',
   'compaction/summary',
+  // Fork-only additions: this fork writes debug/mode and debug/log into v3 logs
+  // (see docs/persistence-changes/2026-09-24-debug-mode-source.md), and both are
+  // native v4 types, so they migrate as native events rather than being refused.
+  'debug/log',
+  'debug/mode',
   'deliverables/presented',
   'feedback/message-delete',
   'feedback/message-put',
