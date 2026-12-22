@@ -46,6 +46,7 @@ kind: "package-group"
 | [`file-operations/`](file-operations/README.zh.md) | 通过一个作用于某台机器 `node:fs` 的自包含函数，执行 `FileSystem` 的文件规则——版本守卫、暂存发布、换行风格与文本检查 |
 | [`file-drag/`](file-drag/README.zh.md) | Web 与 Desktop 共用的导出文件名辅助函数及原生文件拖放传递请求 |
 | [`ripgrep/`](ripgrep/README.zh.md) | 解析打包的 ripgrep 二进制，通过调用方的子进程服务启动它，并流式读取输出记录 |
+| [`ast-grep/`](ast-grep/README.zh.md) | 解析打包的 ast-grep 二进制，并通过调用方的子进程服务启动它 |
 | [`workspace-path/`](workspace-path/README.zh.md) | 提供浏览器安全的 Workspace 路径与显示辅助函数 |
 | [`text-search/`](text-search/README.zh.md) | 过滤内存搜索列表并排序：名称按模糊匹配，较长文本按子串匹配，覆盖值所带的每种语言 |
 | [`code-language/`](code-language/README.zh.md) | 把文件名后缀映射为 Code 预览、diff 审阅与 read 卡片所渲染的语法高亮语言 |

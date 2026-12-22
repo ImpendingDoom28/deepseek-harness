@@ -529,6 +529,7 @@
       "@deepseek-ai/dsh-util-time": ["./packages/util/time/src"],
       "@deepseek-ai/dsh-util-file-drag": ["./packages/util/file-drag/src"],
       "@deepseek-ai/dsh-util-ripgrep": ["./packages/util/ripgrep/src"],
+      "@deepseek-ai/dsh-util-ast-grep": ["./packages/util/ast-grep/src"],
       "@deepseek-ai/dsh-util-bwrap": ["./packages/util/bwrap/src"],
       "@deepseek-ai/dsh-util-file-operations": ["./packages/util/file-operations/src"],
       // session-log-export lives under session-query/, so the generated aliases map only its
@@ -750,6 +751,7 @@
       "@deepseek-ai/dsh-tmux-context": ["./packages/context/tmux-context/src"],
       "@deepseek-ai/dsh-token-meter": ["./packages/llm/token-meter/src"],
       "@deepseek-ai/dsh-tool-ask-user": ["./packages/interaction/tool-ask-user/src"],
+      "@deepseek-ai/dsh-tool-ast-grep": ["./packages/fs/tool-ast-grep/src"],
       "@deepseek-ai/dsh-tool-bash": ["./packages/shell/tool-bash/src"],
       "@deepseek-ai/dsh-tool-bash-persistent": ["./packages/shell/tool-bash-persistent/src"],
       "@deepseek-ai/dsh-tool-cordis": ["./packages/extensions/tool-cordis/src"],

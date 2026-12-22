@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/util/ast-grep/README.md
+/:
+  en: 81b40e2bd89fb495
+  zh: 6b6262754bb91761
+/deepseek-ai-dsh-util-ast-grep:
+  en: e0b5b73045d66c25
+  zh: 97fa205f10e5dddc
+/deepseek-ai-dsh-util-ast-grep/summary:
+  en: 025b9c3fdfb8fd45
+  zh: 96a750c7cc5c0222
+/deepseek-ai-dsh-util-ast-grep/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 07daac3f37f942b6
+/deepseek-ai-dsh-util-ast-grep/use-this-package:
+  en: fb736bb4f2bc3077
+  zh: 7132ac4812e60017
+/deepseek-ai-dsh-util-ast-grep/understand-the-implementation:
+  en: 4dd62ec3947e8a8b
+  zh: 248cf717d1381b1a
+/deepseek-ai-dsh-util-ast-grep/further-exploration:
+  en: 2772238c67f16de0
+  zh: 6bad12eb74acac50
+/deepseek-ai-dsh-util-ast-grep/model-experience:
+  en: 9df66fc6f8d80d3e
+  zh: 1c43ac2a4bc0697b
+/deepseek-ai-dsh-util-ast-grep/model-experience/kv-cache-effect:
+  en: 3b134ccd04fc3436
+  zh: 7a7fbdda786aed94
+/deepseek-ai-dsh-util-ast-grep/known-limitations-and-deferred-work:
+  en: d8cb3222bd19ea63
+  zh: ce29741d454b731f
+/deepseek-ai-dsh-util-ast-grep/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

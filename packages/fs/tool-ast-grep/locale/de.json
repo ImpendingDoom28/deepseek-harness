@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Struktursuchtool",
+    "description": "Mit ast-grep in lokalem Code nach AST-Mustern suchen."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Outil de recherche structurelle",
+    "description": "Recherche dans le code local par motifs AST avec ast-grep."
+  }
+}
