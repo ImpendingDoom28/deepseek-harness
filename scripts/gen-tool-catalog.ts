@@ -62,6 +62,7 @@ import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
 import * as ToolDocument from '@deepseek-ai/dsh-tool-document'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
+import * as ToolAstGrep from '@deepseek-ai/dsh-tool-ast-grep'
 import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
 import TerminalSessionService from '@deepseek-ai/dsh-terminal'
 import * as ToolPty from '@deepseek-ai/dsh-tool-terminal'
@@ -498,6 +499,24 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-ast-grep',
+    dir: 'tool-ast-grep',
+    source: 'packages/fs/tool-ast-grep/src/index.ts',
+    requires: ['ctx.workingDirectory', 'ctx.tools', 'ctx.subprocess', 'ctx.systemPrompt'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // The tool injects `subprocess` (the search spawns the packaged
+      // ast-grep binary through the seam, not ctx.fs); registration itself
+      // never spawns, so the real local service is inert here. `ctx.spillStore`
+      // is optional (read via ctx.get) and does not affect the schema, so no
+      // spill backend is mounted.
+      await ctx.plugin(LocalSubprocessRuntime)
+      await ctx.plugin(ToolAstGrep, {})
+    },
+    note:
+      'ast_grep is an unconditional structural code search tool that spawns the packaged ast-grep binary (`@ast-grep/cli`) through ctx.subprocess as an ordinary foreground call (never a background job) — no host ast-grep install and no shell layer. Capped results save the complete formatted match list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments.',
   },
   {
     pkg: '@deepseek-ai/dsh-exec-host-policy',

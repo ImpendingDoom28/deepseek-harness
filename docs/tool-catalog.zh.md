@@ -39,6 +39,7 @@
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`、`edit`、`read`、`read_image`、`write` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。随发行版交付的组合保持该行禁用，因此除非部署启用它，修改都是无条件的。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。`applyPatch` 解析为 true 时注册 `apply_patch`；未设置时它跟随 `edit`，因此每个保留 `edit` 的内置组合都提供它，包括 Web 的 `standard`、`ptc`、`cordis` preset。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
+| `@deepseek-ai/dsh-tool-ast-grep` | `ast_grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | ast_grep 是无条件可用的结构化代码搜索工具，通过 ctx.subprocess spawn 随包提供的 ast-grep 二进制文件（`@ast-grep/cli`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 ast-grep，也不经过 shell 层。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化匹配列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@deepseek-ai/dsh-exec-host-policy` | `change_host`、`list_host` | `ctx.tools`、`ctx.execHosts`、`ctx.sessionProjections`、`ctx.systemPrompt`、`ctx.workingDirectory`、`ctx.fs`、`a calling Agent (change_host)` | `tool/call`、`workspace-root/change`、`tool/result` | - | switch 风格注册 `list_host` 和 `change_host`，并且只向 Session 可以使用多于一台机器的 Agent 提供它们；Host 插件通过 `ctx.execHostPolicy` 记录这些机器。`parameter` 和 `prefix` 风格不注册这两个工具，而是为支持执行主机的工具增加主机参数或带前缀的副本。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
 | `@deepseek-ai/dsh-terminal-panel` | `user_terminal_list`、`user_terminal_read` | `ctx.tools`、`ctx.systemPrompt`、`ctx.terminals`、`ctx.terminalController`、`ctx.sandboxPolicy`、`a calling Agent` | `tool/call`、`tool/result` | - | 本包还用 Web 侧栏终端承载 6 个 `terminal_*` 工具。`user_terminal_list` 和 `user_terminal_read` 只读取用户控制的终端；`readUserTerminals: false` 会移除这两个工具。 |
@@ -1596,6 +1597,50 @@ Desktop 标准模式、创造模式和 SDK profile 提供一个只读运行时�
 来源：[`packages/fs/tool-fs-search/src/index.ts`](../packages/fs/tool-fs-search/src/index.ts)
 
 glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。
+
+<a id="deepseek-aidsh-tool-ast-grep"></a>
+
+## `@deepseek-ai/dsh-tool-ast-grep`
+
+### `ast_grep`
+
+使用 ast-grep 按 AST 模式搜索代码。匹配代码模式（例如 "console.log($MSG)"）、AST 种类或模式子部分；匹配结果按文件分组，附带匹配的节点文本。最多返回 250 条匹配；更大的结果会报告完整匹配列表的保存位置。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "AST pattern to match, e.g. \"console.log($MSG)\". Meta-variables: $X matches one node, $$$X matches zero or more. At least one of pattern, kind, or selector is required."
+    },
+    "kind": {
+      "type": "string",
+      "description": "AST node kind to match, e.g. \"if_statement\". At least one of pattern, kind, or selector is required."
+    },
+    "selector": {
+      "type": "string",
+      "description": "AST kind of the pattern sub-part that is the actual matcher, e.g. \"call_expression\". Requires pattern. At least one of pattern, kind, or selector is required."
+    },
+    "lang": {
+      "type": "string",
+      "description": "Language of the pattern (e.g. \"typescript\", \"python\"). Inferred from the file extension when omitted."
+    },
+    "path": {
+      "type": "string",
+      "description": "File or directory to search. Defaults to the session workspace; a relative path resolves against it."
+    },
+    "include": {
+      "type": "string",
+      "description": "One glob filter for which files to search (e.g. \"*.ts\", \"*.{js,jsx}\"). Not a list; negation is not supported."
+    }
+  }
+}
+```
+
+来源：[`packages/fs/tool-ast-grep/src/index.ts`](../packages/fs/tool-ast-grep/src/index.ts)
+
+ast_grep 是无条件可用的结构化代码搜索工具，通过 ctx.subprocess spawn 随包提供的 ast-grep 二进制文件（`@ast-grep/cli`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 ast-grep，也不经过 shell 层。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化匹配列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。
 
 <a id="deepseek-aidsh-exec-host-policy"></a>
 

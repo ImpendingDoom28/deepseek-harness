@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "结构化搜索工具",
+    "description": "使用 ast-grep 按 AST 模式在本地代码中搜索。"
+  }
+}

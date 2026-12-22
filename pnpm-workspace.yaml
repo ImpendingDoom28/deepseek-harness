@@ -66,6 +66,11 @@ allowBuilds:
   # The Tencent Meeting plugin's CLI ships executable binaries; its install script only
   # restores their mode and stops tmeet's event daemon, so repository installs skip it.
   '@tencentcloud/tmeet@1.1.3': false
+  # dsh-util-ast-grep resolves the native binary straight from the platform
+  # package's manifest directory, so the cli's postinstall (which hard-links the
+  # binary next to its shims) is not needed; deny the script like the other
+  # binary-shipping CLIs above.
+  '@ast-grep/cli': false
 
 minimumReleaseAgeExclude:
   # Native Codex and Claude tests qualify this exact release with its local patches.

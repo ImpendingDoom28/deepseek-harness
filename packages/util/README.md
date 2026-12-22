@@ -46,6 +46,7 @@ Each package provides one primitive or one data set; open a package page for how
 | [`file-operations/`](file-operations/README.md) | Applies the `FileSystem` file rules — version guards, staged publication, line endings and text checks — through one self-contained function over a machine's `node:fs` |
 | [`file-drag/`](file-drag/README.md) | Shared export filename helpers and native file drag transfer requests for Web and Desktop |
 | [`ripgrep/`](ripgrep/README.md) | Resolves the packaged ripgrep binary, spawns it through the caller's subprocess service, and streams its output records |
+| [`ast-grep/`](ast-grep/README.md) | Resolves the packaged ast-grep binary and spawns it through the caller's subprocess service |
 | [`workspace-path/`](workspace-path/README.md) | Provides browser-safe Workspace path and display helpers |
 | [`text-search/`](text-search/README.md) | Filters and ranks in-memory search lists: names fuzzily, longer text as substrings, in every language a value carries |
 | [`code-language/`](code-language/README.md) | Maps a filename suffix to the syntax-highlighting language that the Code preview, diff review, and the read card render |

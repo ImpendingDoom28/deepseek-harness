@@ -1,0 +1,112 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/fs/tool-ast-grep/README.md
+/:
+  en: 823f02624cbc3775
+  zh: a08e2c888f53dd93
+/deepseek-ai-dsh-tool-ast-grep:
+  en: 632103cb8781520c
+  zh: bde681692af00a64
+/deepseek-ai-dsh-tool-ast-grep/summary:
+  en: e0d8b5451e3f13bb
+  zh: 9d5054c3a47e85d7
+/deepseek-ai-dsh-tool-ast-grep/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: 07daac3f37f942b6
+/deepseek-ai-dsh-tool-ast-grep/use-this-package:
+  en: 127aa8557ca2d743
+  zh: 419a001e1b023d08
+/deepseek-ai-dsh-tool-ast-grep/use-this-package/minimal-composition:
+  en: 97dc6a8d99c88583
+  zh: 46c6ed7bee81888a
+/deepseek-ai-dsh-tool-ast-grep/use-this-package/the-tool:
+  en: 55a8dc07f38b0f2a
+  zh: 2fe263bcea26e055
+/deepseek-ai-dsh-tool-ast-grep/use-this-package/configuration:
+  en: b185a6a00307a9f5
+  zh: 612670843ece822c
+/deepseek-ai-dsh-tool-ast-grep/use-this-package/deployment-requirement:
+  en: c533a0bddb270311
+  zh: be6199c345dae461
+/deepseek-ai-dsh-tool-ast-grep/use-this-package/failures-and-recovery:
+  en: 5f9b2fbafde39c34
+  zh: 757fb5c04fcd9717
+/deepseek-ai-dsh-tool-ast-grep/understand-the-implementation:
+  en: b15a737560e62fed
+  zh: 309e1282eae29942
+/deepseek-ai-dsh-tool-ast-grep/understand-the-implementation/design-concept:
+  en: 06e8537c2ba6fb99
+  zh: 8f7822c068ab3018
+/deepseek-ai-dsh-tool-ast-grep/understand-the-implementation/source-map:
+  en: 355ee41431b537e6
+  zh: 28bc83302357a502
+/deepseek-ai-dsh-tool-ast-grep/understand-the-implementation/how-a-search-runs:
+  en: b8977df9ea16c985
+  zh: c1666bdea5dd2c0d
+/deepseek-ai-dsh-tool-ast-grep/understand-the-implementation/two-budgets-two-artifacts:
+  en: 33a66e44af5ff981
+  zh: 562d35f1649fd247
+/deepseek-ai-dsh-tool-ast-grep/further-exploration:
+  en: 890b31af411d9612
+  zh: 409518cafcc55986
+/deepseek-ai-dsh-tool-ast-grep/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-tool-ast-grep/model-experience/system-prompt:
+  en: cf78b9dd5596495f
+  zh: 24ba47a0c5e02586
+/deepseek-ai-dsh-tool-ast-grep/model-experience/system-prompt/what-the-model-sees:
+  en: df7ac0d78a7b4526
+  zh: 1ac65456e346bd6c
+/deepseek-ai-dsh-tool-ast-grep/model-experience/system-prompt/what-the-model-sees/ast-grep-guidance:
+  en: 580fa42545909be8
+  zh: 580fa42545909be8
+/deepseek-ai-dsh-tool-ast-grep/model-experience/system-prompt/token-effect:
+  en: ffcceccd98e23ff8
+  zh: 645e2ce51a0faca8
+/deepseek-ai-dsh-tool-ast-grep/model-experience/system-prompt/kv-cache-effect:
+  en: 24b3e879e3167a5a
+  zh: f4fa9e635253cb93
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-schemas:
+  en: 3039bc5e7a796b21
+  zh: 6b7a9eaf69c9ea53
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-schemas/what-the-model-sees:
+  en: 7ccc85e88170b38c
+  zh: 77504f7f301b473c
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-schemas/token-effect:
+  en: 97cce067584eadff
+  zh: cae559c27676d76e
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-schemas/kv-cache-effect:
+  en: 4555717d7b481f52
+  zh: 7fa5e031f9d4c6d3
+/deepseek-ai-dsh-tool-ast-grep/model-experience/results-and-spill-notices:
+  en: e9d1330ebd642a0d
+  zh: 0bd24096392ae561
+/deepseek-ai-dsh-tool-ast-grep/model-experience/results-and-spill-notices/what-the-model-sees:
+  en: 6610b8cd71fc581a
+  zh: 0bef1733122081ef
+/deepseek-ai-dsh-tool-ast-grep/model-experience/results-and-spill-notices/token-effect:
+  en: 05c342ecd087fd3c
+  zh: d7503838264cd7ea
+/deepseek-ai-dsh-tool-ast-grep/model-experience/results-and-spill-notices/kv-cache-effect:
+  en: f5d5f97a153f7c70
+  zh: 491077211a80b2e8
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-errors:
+  en: 2d4f2c8605eccab3
+  zh: 67f1f0218f73c6bf
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-errors/what-the-model-sees:
+  en: 375c4554a70d93a4
+  zh: 06e36fccba129cdf
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-errors/token-effect:
+  en: 681cadd5be7b8ac1
+  zh: 8f171d86c768b349
+/deepseek-ai-dsh-tool-ast-grep/model-experience/tool-errors/kv-cache-effect:
+  en: f5d5f97a153f7c70
+  zh: 491077211a80b2e8
+/deepseek-ai-dsh-tool-ast-grep/known-limitations-and-deferred-work:
+  en: 5f84b5725c308419
+  zh: 9a4d126d4bc32aca
+/deepseek-ai-dsh-tool-ast-grep/known-limitations-and-deferred-work/dev-note:
+  en: e67f633dc6fe7773
+  zh: 8ec3e73528ddb1a6

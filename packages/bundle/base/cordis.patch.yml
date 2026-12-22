@@ -321,6 +321,9 @@
       config:
         sampleOverCapGlobResults: false
 
+    - id: tool-ast-grep
+      name: '@deepseek-ai/dsh-tool-ast-grep'
+
     - id: agent-instructions
       name: '@deepseek-ai/dsh-agent-instructions'
       config:

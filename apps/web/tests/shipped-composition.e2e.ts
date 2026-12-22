@@ -476,6 +476,7 @@ function assertLeanChildRecord(agent: Agent): void {
 const EXPECTED_TOOLS = [
   'apply_patch',
   'ask_user_question',
+  'ast_grep',
   'bash',
   'cordis_inspect',
   'create_goal',
