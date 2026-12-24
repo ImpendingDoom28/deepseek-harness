@@ -101,13 +101,31 @@ function userContent(
   return content
 }
 
-/** Convert a projected declaration without its harness-owned activation marker. */
-function piTool(tool: NonNullable<GenerateOptions['tools']>[number]): PiTool {
-  return { name: tool.name, description: tool.description, parameters: tool.parameters }
+/**
+ * Convert a projected declaration without its harness-owned activation marker.
+ * @param tool - the projected declaration.
+ * @param strict - whether the route declares strict tool-schema support; the
+ *   declaration is then carried through so pi-ai applies its own strict
+ *   conversion, including the automatic fallback for schemas it cannot make
+ *   strict.
+ * @returns the pi-ai tool declaration.
+ */
+function piTool(
+  tool: NonNullable<GenerateOptions['tools']>[number],
+  strict: boolean,
+): PiTool {
+  return {
+    name: tool.name,
+    description: tool.description,
+    parameters: tool.parameters,
+    ...strict && tool.constrainedSampling !== undefined
+      ? { constrainedSampling: tool.constrainedSampling }
+      : {},
+  }
 }
 
-function toolsOf(options: GenerateOptions): PiTool[] | undefined {
-  return options.tools?.filter(tool => !tool.deferLoading).map(piTool)
+function toolsOf(options: GenerateOptions, strict: boolean): PiTool[] | undefined {
+  return options.tools?.filter(tool => !tool.deferLoading).map(tool => piTool(tool, strict))
 }
 
 /** The request split into pi-ai's initial `systemPrompt` slot and the history that converts to `messages`. */
@@ -132,8 +150,13 @@ function splitSystemPrompt(options: GenerateOptions): SystemPromptSplit {
 }
 
 /** Assemble the request-level pi-ai context envelope shared by both conversion paths. */
-function piContext(systemPrompt: string | undefined, options: GenerateOptions, messages: PiMessage[]): PiContext {
-  const tools = toolsOf(options)
+function piContext(
+  systemPrompt: string | undefined,
+  options: GenerateOptions,
+  messages: PiMessage[],
+  strict: boolean,
+): PiContext {
+  const tools = toolsOf(options, strict)
   return {
     ...systemPrompt !== undefined ? { systemPrompt } : {},
     messages,
@@ -142,7 +165,12 @@ function piContext(systemPrompt: string | undefined, options: GenerateOptions, m
 }
 
 /** Keep one developer event in one system update, resolving its projected tool declarations. */
-function appendDeveloper(message: Extract<Message, { role: 'developer' }>, options: GenerateOptions, messages: PiMessage[]): void {
+function appendDeveloper(
+  message: Extract<Message, { role: 'developer' }>,
+  options: GenerateOptions,
+  messages: PiMessage[],
+  strict: boolean,
+): void {
   const content = systemText(message.content)
   const toolsAdded: PiTool[] = []
   const toolsRemoved: NonNullable<SystemMessage['toolsRemoved']> = []
@@ -153,7 +181,7 @@ function appendDeveloper(message: Extract<Message, { role: 'developer' }>, optio
       case 'tool-addition': {
         const tool = options.tools?.find(tool => tool.name === block.toolName)
         if (tool === undefined) throw new LlmError(`pi-ai tool update references undeclared tool "${block.toolName}"`, 'INVALID_REQUEST')
-        toolsAdded.push(piTool(tool))
+        toolsAdded.push(piTool(tool, strict))
         break
       }
       case 'tool-removal':
@@ -194,11 +222,12 @@ function appendSharedHistory(
   messages: PiMessage[],
   toolNames: Map<ToolCallId, string>,
   supportsMidConvoSystemMessages: boolean,
+  strictTools: boolean,
   onReplayDegrade?: (reason: string) => void,
   prefixDigests?: PrefixDigests,
 ): boolean {
   if (message.role === 'developer') {
-    appendDeveloper(message, options, messages)
+    appendDeveloper(message, options, messages, strictTools)
     return true
   }
   if (message.role === 'system') {
@@ -223,6 +252,7 @@ function appendSharedHistory(
 function textOnlyContext(
   options: GenerateOptions,
   supportsMidConvoSystemMessages: boolean,
+  strictTools: boolean,
   onReplayDegrade?: (reason: string) => void,
   prefixDigests?: PrefixDigests,
 ): PiContext {
@@ -234,14 +264,15 @@ function textOnlyContext(
     if (contentHasImage(message.content)) {
       throw new LlmError('pi-ai image conversion requires the durable attachment service', 'UNSUPPORTED_CONTENT')
     }
-    if (appendSharedHistory(message, options, messages, toolNames, supportsMidConvoSystemMessages, onReplayDegrade, prefixDigests)) continue
+    if (appendSharedHistory(message, options, messages, toolNames, supportsMidConvoSystemMessages,
+      strictTools, onReplayDegrade, prefixDigests)) continue
     if (message.role === 'tool') {
       messages.push(toolResultOf(message, toolNames, textBlocks(message.content)))
       continue
     }
     messages.push({ role: 'user', content: textBlocks(message.content), timestamp: 0 })
   }
-  return piContext(split.systemPrompt, options, messages)
+  return piContext(split.systemPrompt, options, messages, strictTools)
 }
 
 /** Inputs that bind deterministic request images to one current tool execution world. */
@@ -293,6 +324,8 @@ export function requestImageTarget(ref: ImageAttachmentRef, budget: PiImageReque
  * @param images - absent; selects the synchronous conversion.
  * @param onReplayDegrade - forwarded to {@link toPiAssistant} for each assistant message.
  * @param supportsMidConvoSystemMessages - native model capability; otherwise later system text becomes a user-role system-reminder.
+ * @param strictTools - route-level strict tool-schema support; when true, a tool's
+ *   `constrainedSampling` declaration reaches pi-ai, which decides per schema.
  * @param prefixDigests - receives the recorded request-prefix digest of each replayed assistant message that has one.
  * @returns the pi-ai context; `tools` is omitted when the request declares none.
  * @throws {LlmError} `UNSUPPORTED_CONTENT` for images in any history role, including a leading system message.
@@ -302,6 +335,7 @@ export function toPiContext(
   images?: undefined,
   onReplayDegrade?: (reason: string) => void,
   supportsMidConvoSystemMessages?: boolean,
+  strictTools?: boolean,
   prefixDigests?: PrefixDigests,
 ): PiContext
 /**
@@ -316,6 +350,8 @@ export function toPiContext(
  * @param images - attachment provider, current path resolver, and request limits.
  * @param onReplayDegrade - forwarded to {@link toPiAssistant} for each assistant message.
  * @param supportsMidConvoSystemMessages - native model capability; otherwise later system text becomes a user-role system-reminder.
+ * @param strictTools - route-level strict tool-schema support; when true, a tool's
+ *   `constrainedSampling` declaration reaches pi-ai, which decides per schema.
  * @param prefixDigests - receives the recorded request-prefix digest of each replayed assistant message that has one.
  * @returns the asynchronously resolved pi-ai context.
  */
@@ -324,6 +360,7 @@ export function toPiContext(
   images: PiImageRequestContext,
   onReplayDegrade?: (reason: string) => void,
   supportsMidConvoSystemMessages?: boolean,
+  strictTools?: boolean,
   prefixDigests?: PrefixDigests,
 ): Promise<PiContext>
 export function toPiContext(
@@ -331,17 +368,19 @@ export function toPiContext(
   images?: PiImageRequestContext,
   onReplayDegrade?: (reason: string) => void,
   supportsMidConvoSystemMessages = false,
+  strictTools = false,
   prefixDigests?: PrefixDigests,
 ): PiContext | Promise<PiContext> {
   return images === undefined
-    ? textOnlyContext(options, supportsMidConvoSystemMessages, onReplayDegrade, prefixDigests)
-    : toPiContextWithImages(options, images, supportsMidConvoSystemMessages, onReplayDegrade, prefixDigests)
+    ? textOnlyContext(options, supportsMidConvoSystemMessages, strictTools, onReplayDegrade, prefixDigests)
+    : toPiContextWithImages(options, images, supportsMidConvoSystemMessages, strictTools, onReplayDegrade, prefixDigests)
 }
 
 async function toPiContextWithImages(
   options: GenerateOptions,
   images: PiImageRequestContext,
   supportsMidConvoSystemMessages: boolean,
+  strictTools: boolean,
   onReplayDegrade?: (reason: string) => void,
   prefixDigests?: PrefixDigests,
 ): Promise<PiContext> {
@@ -374,7 +413,8 @@ async function toPiContextWithImages(
   const messages: PiMessage[] = []
 
   for (const message of exactMessages) {
-    if (appendSharedHistory(message, options, messages, toolNames, supportsMidConvoSystemMessages, onReplayDegrade, prefixDigests)) continue
+    if (appendSharedHistory(message, options, messages, toolNames, supportsMidConvoSystemMessages,
+      strictTools, onReplayDegrade, prefixDigests)) continue
     if (message.role === 'tool') {
       messages.push(toolResultOf(message, toolNames, userContent(message.content, requestImages, resolveImageAccess)))
       continue
@@ -383,5 +423,5 @@ async function toPiContextWithImages(
     messages.push({ role: 'user', content, timestamp: 0 })
   }
 
-  return piContext(split.systemPrompt, options, messages)
+  return piContext(split.systemPrompt, options, messages, strictTools)
 }

@@ -710,6 +710,49 @@ function assertOfferedCompatFields(
   }
 }
 
+/**
+ * Refuse a compat entry whose value a dict field materializes as empty.
+ *
+ * schemastery materializes an absent dict as `{}`, and an empty one states
+ * nothing a field could read — {@link configuredCompatEntries} already skips
+ * it — so an empty value on a non-dict compat field means the field was
+ * written with no usable content. Refusing it keeps a bare `field:` from
+ * passing the schema boundary and then resolving to nothing.
+ *
+ * @param provider - provider route key, for diagnostics.
+ * @param site - the configuration site, for diagnostics.
+ * @param compat - the configured switches, when any.
+ * @throws Error naming the empty field.
+ */
+/**
+ * Refuse a compat entry whose value is an empty object or array.
+ *
+ * schemastery materializes an absent dict as `{}`, and an empty dict is
+ * indistinguishable from an absent one there — both state "nothing
+ * configured" — so only an explicit empty array is refused: it is a value a
+ * person wrote, and an empty one carries no content any field could read.
+ *
+ * @param provider - provider route key, for diagnostics.
+ * @param site - the configuration site, for diagnostics.
+ * @param compat - the configured switches, when any.
+ * @throws Error naming the empty entry.
+ */
+function assertCompatValuesUsable(
+  provider: string,
+  site: string,
+  compat: PiAiCompatProfile | undefined,
+): void {
+  // The raw entries, not `configuredCompatEntries`: that helper skips empty
+  // values as "nothing configured", which is exactly the state this check
+  // refuses.
+  for (const [field, value] of Object.entries(compat ?? {})) {
+    if (Array.isArray(value) && value.length === 0) {
+      invalid(provider, `${site} sets compat "${field}" with no usable value; give it one, or remove the key to`
+        + ' leave the field to the next layer — the installed catalog entry, then pi-ai\'s own detection')
+    }
+  }
+}
+
 /** One configured model entry: an id plus the catalog fields it overrides. */
 export interface PiAiModelProfile {
   /** Model id sent to the provider and accepted by {@link GenerateOptions.model}. */
@@ -1017,10 +1060,12 @@ export function resolveRouteModels(
   // wherever it is written, so it cannot look applied on a route whose models
   // never reach the protocol that would have taken it.
   assertOfferedCompatFields(provider, 'route', request.compat)
+  assertCompatValuesUsable(provider, 'route', request.compat)
   const seen = new Set<string>()
   const configuredMaxTokens = new Map<string, number>()
   const resolveEntry = (entry: PiAiModelProfile): Model<Api> => {
     assertOfferedCompatFields(provider, `model "${entry.id}"`, entry.compat)
+    assertCompatValuesUsable(provider, `model "${entry.id}"`, entry.compat)
     if (entry.id.length === 0) invalid(provider, 'has a model with an empty id')
     if (seen.has(entry.id)) invalid(provider, `lists model "${entry.id}" more than once`)
     seen.add(entry.id)

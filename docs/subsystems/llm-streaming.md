@@ -750,6 +750,12 @@ interface ToolSchema {
   description: string
   /** JSON Schema object for the arguments. */
   parameters: Record<string, unknown>
+  /**
+   * Provider-side constrained sampling for this tool's arguments. Adapters
+   * whose protocol supports it send the declaration; a route that does not
+   * declare support ignores it and sends the ordinary schema.
+   */
+  constrainedSampling?: ConstrainedSamplingConfig
 }
 ```
 

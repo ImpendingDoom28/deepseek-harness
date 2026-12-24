@@ -63,8 +63,9 @@ interface ToolDefinition extends ToolSchema {
   /**
    * Cooperative tool-call timeout budget in milliseconds. Omit for no deadline.
    * Enforced by `@deepseek-ai/dsh-tool-call-timeout-policy` (a `tools/execute` wrapper); it
-   * is NEVER sent to the model — `projectToolSchema()` keeps only name/description/
-   * parameters. Declaring it asserts this tool forwards `exec.signal` to a
+   * is NEVER sent to the model — `projectToolSchema()` keeps only name,
+   * description, parameters, and the declaration fields a tool schema carries.
+   * Declaring it asserts this tool forwards `exec.signal` to a
    * cooperative implementation that can reach quiescence when the signal aborts.
    */
   timeoutMs?: number

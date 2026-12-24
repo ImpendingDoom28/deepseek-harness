@@ -1,7 +1,7 @@
 /** Unified JSON-value schema DSL, inference, compilation, and tool definition helpers. @module dsh-tools/schema */
 
 import { HarnessError } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
+import type { ConstrainedSamplingConfig, ContentBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
 import { snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { ToolDefinition, ToolHostMode, ToolExecution, ToolExecutionResult, ToolGuidance, ToolRunContext, ToolResult } from './contracts.ts'
@@ -499,6 +499,8 @@ export interface DefineToolOptions<S extends ParameterSchemaSpec, O extends Valu
   }
   /** Requests deferred loading of the tool definition; see {@link @deepseek-ai/dsh-llm#ToolSchema.deferLoading}. */
   readonly deferLoading?: true
+  /** Constrained-sampling declaration forwarded to the provider; see {@link ToolDefinition.constrainedSampling}. */
+  readonly constrainedSampling?: ConstrainedSamplingConfig
   /** Optional positive cooperative timeout budget in milliseconds. */
   readonly timeoutMs?: number
   /** How `execute` relates to the machine a call runs on; see {@link ToolDefinition.host}. */
@@ -598,6 +600,7 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
       } : {},
     },
     ...(options.deferLoading === true ? { deferLoading: options.deferLoading } : {}),
+    ...options.constrainedSampling === undefined ? {} : { constrainedSampling: options.constrainedSampling },
     ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
     ...(options.guidance !== undefined ? { guidance: options.guidance } : {}),
     ...(options.host !== undefined ? { host: options.host } : {}),
@@ -645,8 +648,14 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
  * @returns the model-facing schema fields.
  */
 export function projectToolSchema(definition: ToolDefinition, detachParameters: boolean): ToolSchema {
-  const { name, description, parameters, deferLoading } = definition
+  const { name, description, parameters, deferLoading, constrainedSampling } = definition
   const detached = detachParameters ? snapshotJsonValue(parameters) : parameters
   if (detached === undefined) throw new Error(`tool "${name}" parameters must be lossless JSON before schema projection`)
-  return { name, description, parameters: detached, ...deferLoading === true ? { deferLoading } : {} }
+  return {
+    name,
+    description,
+    parameters: detached,
+    ...deferLoading === true ? { deferLoading } : {},
+    ...constrainedSampling === undefined ? {} : { constrainedSampling },
+  }
 }

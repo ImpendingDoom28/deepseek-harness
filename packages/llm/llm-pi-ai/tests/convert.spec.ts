@@ -1,15 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AttachmentId, ImageVariantId } from '@deepseek-ai/dsh-attachment'
 import type { AttachmentStore, ImageAttachmentRef, ImageRequestTarget, RequestImageAttachment } from '@deepseek-ai/dsh-attachment'
 import { createToolResultMessage, createUserMessage, type ToolCallId, CONTEXT_WINDOW_EXCEEDED_CODE, EMPTY_RESPONSE_CODE, createMessage, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock, StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { AssistantMessage, AssistantMessageEvent, Usage } from '@earendil-works/pi-ai'
+import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import { transformMessages } from '@earendil-works/pi-ai/api/transform-messages'
 import { getBuiltinModels } from '@earendil-works/pi-ai/providers/all'
 import { toPiContext } from '../src/context.ts'
 import { toPiReplayState } from '../src/replay.ts'
 import { mapStopReason, mapUsage, toStreamChunks } from '../src/stream.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { closeMockServers, mockServer, textEvents } from './mock-server.ts'
 
 function usage(input = 0, output = 0, cacheRead = 0, cacheWrite = 0): Usage {
   return {
@@ -73,6 +76,8 @@ function imageContext(attachments: AttachmentStore) {
   return { attachments, resolveImageAccess: () => undefined }
 }
 
+afterEach(closeMockServers)
+
 describe('toPiContext', () => {
   it('maps system prompt, user text, and tools', () => {
     const context = toPiContext({
@@ -95,6 +100,94 @@ describe('toPiContext', () => {
   it('omits empty tools and absent system prompt', () => {
     const context = toPiContext({ provider: 'deepseek', model: 'm', messages: [], tools: [] })
     expect(context).toEqual({ messages: [] })
+  })
+
+  it('sends strict tool schemas only for declared tools on a strict-capable route', async () => {
+    const parameters = { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] }
+    const constrained = {
+      name: 'f',
+      description: 'F',
+      parameters,
+      constrainedSampling: { type: 'json_schema' as const, strict: 'prefer' as const },
+    }
+    const unconstrained = { name: 'g', description: 'G', parameters }
+    const request = {
+      provider: 'deepseek',
+      model: 'deepseek-v4-flash',
+      messages: [],
+      tools: [constrained, unconstrained],
+    }
+    const server = await mockServer([{ events: textEvents }, { events: textEvents }])
+    const stream = (supportsStrict: boolean): Promise<AssistantMessage> => {
+      const context = toPiContext(request, undefined, undefined, false, supportsStrict)
+      return openAICompletionsApi().streamSimple(
+        {
+          id: 'acme',
+          name: 'acme',
+          api: 'openai-completions',
+          provider: 'acme',
+          baseUrl: server.url,
+          input: ['text'],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          contextWindow: 1000,
+          maxTokens: 100,
+          reasoning: false,
+          compat: { supportsStrictMode: supportsStrict },
+        },
+        normalizeContext(context),
+        { apiKey: 'test-key' },
+      ).result()
+    }
+    await stream(true)
+    await stream(false)
+    const [strictRequest, looseRequest] = server.requests as
+      { tools?: { function?: { name?: string; strict?: boolean; parameters?: Record<string, unknown> } }[] }[]
+    expect(strictRequest?.tools?.[0]?.function?.strict).toBe(true)
+    expect(strictRequest?.tools?.[1]?.function?.strict).toBe(false)
+    // A route declaring no strict support sends the ordinary schema, with no
+    // `strict` field at all.
+    expect(looseRequest?.tools?.[0]?.function).not.toHaveProperty('strict')
+    expect(looseRequest?.tools?.[0]?.function?.parameters).toEqual(parameters)
+  })
+
+  it('falls back to an unstrict schema when strict conversion cannot apply', async () => {
+    // A schema with a `$ref` cannot be made strict; a "prefer" declaration
+    // then falls back automatically instead of failing the request.
+    const parameters = {
+      type: 'object',
+      properties: { x: { $ref: '#/definitions/x' } },
+      required: ['x'],
+      definitions: { x: { type: 'string' } },
+    }
+    const tool = {
+      name: 'f',
+      description: 'F',
+      parameters,
+      constrainedSampling: { type: 'json_schema' as const, strict: 'prefer' as const },
+    }
+    const request = { provider: 'deepseek', model: 'deepseek-v4-flash', messages: [], tools: [tool] }
+    const server = await mockServer([{ events: textEvents }])
+    const context = toPiContext(request, undefined, undefined, false, true)
+    await openAICompletionsApi().streamSimple(
+      {
+        id: 'acme',
+        name: 'acme',
+        api: 'openai-completions',
+        provider: 'acme',
+        baseUrl: server.url,
+        input: ['text'],
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        contextWindow: 1000,
+        maxTokens: 100,
+        reasoning: false,
+        compat: { supportsStrictMode: true },
+      },
+      normalizeContext(context),
+      { apiKey: 'test-key' },
+    ).result()
+    const [requestBody] = server.requests as { tools?: { function?: { strict?: boolean; parameters?: Record<string, unknown> } }[] }[]
+    expect(requestBody?.tools?.[0]?.function?.strict).toBe(false)
+    expect(requestBody?.tools?.[0]?.function?.parameters).toEqual(parameters)
   })
 
   it('resolves durable image references into native pi-ai image content', async () => {

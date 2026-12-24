@@ -741,6 +741,26 @@ describe('pi-ai system prompt source', () => {
     await expect(toPiContext(options, imageContext(attachments), undefined, true)).resolves.toEqual(expected)
   })
 
+  it('carries constrainedSampling to pi-ai only on a strict-support route', () => {
+    const search = {
+      name: 'search',
+      description: 'later',
+      parameters: { type: 'object' },
+      constrainedSampling: { type: 'json_schema' as const, strict: 'prefer' as const },
+    }
+    const update = createDeveloperMessage({ source: { kind: 'test' }, content: [
+      { type: 'text', text: '' }, { type: 'tool-addition', toolName: 'search' },
+    ] })
+    const options: GenerateOptions = { ...base, tools: [search], messages: [leading, update, question] }
+    const added = { name: 'search', description: 'later', parameters: { type: 'object' } }
+    const strict = toPiContext(options, undefined, undefined, true, true)
+    expect(strict.tools).toEqual([search])
+    expect((strict.messages[0] as { toolsAdded?: unknown }).toolsAdded).toEqual([search])
+    const loose = toPiContext(options, undefined, undefined, true)
+    expect(loose.tools).toEqual([added])
+    expect((loose.messages[0] as { toolsAdded?: unknown }).toolsAdded).toEqual([added])
+  })
+
   it('accepts text-only developer updates and ignores empty developer events', async () => {
     const options: GenerateOptions = { ...base, messages: [question,
       createDeveloperMessage({ source: { kind: 'test' }, content: [{ type: 'text', text: '' }, { type: 'text', text: ' ' }] }),

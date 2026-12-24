@@ -766,11 +766,12 @@ export class SystemPrompt extends Service {
     const knownNames = new Set<string>()
     for (const provider of providers) {
       const result = provider(context)
-      const schemas = result.schemas.map(({ name, description, parameters, deferLoading }): ToolSchema => ({
+      const schemas = result.schemas.map(({ name, description, parameters, deferLoading, constrainedSampling }): ToolSchema => ({
         name,
         description,
         parameters: structuredClone(parameters),
         ...deferLoading === true ? { deferLoading } : {},
+        ...constrainedSampling === undefined ? {} : { constrainedSampling },
       }))
       collected.push(...schemas)
       const acceptedKnownNames = result.knownNames ?? schemas.map(tool => tool.name)
