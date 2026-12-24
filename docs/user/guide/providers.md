@@ -213,6 +213,8 @@ What neither sets keeps the installed catalog's value for that model, and what t
 
 Each switch belongs to the protocols that declare it, so a switch valid on one `api` may be refused on another — the message names what that protocol does offer. Like `input` above, a switch states a claim about your endpoint rather than checking it: setting one your gateway does not actually need simply sends a different request.
 
+A route whose endpoint accepts constrained tool schemas declares `compat.supportsStrictMode: true`. Tools that declare `constrainedSampling` in their schema then reach pi-ai, which sends `strict: true` and a strict-converted schema for each one whose schema it can convert; a schema it cannot convert is sent unstrict on its own, because the declaration is `strict: "prefer"` and not `"require"`. A route that declares no support sends the ordinary schema whatever the tool declares. Server-side enforcement is the endpoint's business; the declaration only states what the request asks for.
+
 Every switch, its accepted values, and the protocols that take it are listed under `PiAiCompatProfile` in the [generated `dsh-llm-pi-ai` configuration reference](../../config-catalog.md#deepseek-aidsh-llm-pi-ai) — which is derived from the source, so it cannot fall behind what the adapter accepts.
 
 ### Providers supplied by a deployment

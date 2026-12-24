@@ -145,6 +145,8 @@ profile 的 `models` 列表会替换而非扩展路由的已安装目录；每�
 
 端点接受时，`anthropic-messages` 路由可以声明 `supportsMidConvoSystemMessages` 和 `supportsMidConvoToolChanges`。两者同时声明后，对话期间添加或移除工具时，请求的 `tools` 列表保持不变：路由把每次变化作为 `tool_addition` 或 `tool_removal` 块放在后续 `system` 消息中发送，并携带 `inline-tools-2026-09-15` beta。已安装目录未收录的模型在任何路由上都需要这项声明，因为它没有可继承这些能力的目录条目。只声明 `supportsMidConvoToolChanges` 不产生效果。端点不接受这些请求形式的目录路由把该字段设为 `false`，随后在 `tools` 中发送当前工具。路由自行设置 `anthropic-beta` 请求头时，必须在其中写出该 beta，因为配置的请求头会替换 pi-ai 计算出的列表。
 
+端点接受受约束工具 schema 的路由声明 `compat.supportsStrictMode: true`。此后，schema 中声明了 `constrainedSampling` 的工具会到达 pi-ai：对其中能够转换的每个 schema，pi-ai 发送 `strict: true` 和严格转换后的 schema；无法转换的 schema 按原样以非严格形式发送，因为声明是 `strict: "prefer"` 而非 `"require"`。未声明支持的路由无论工具声明什么都发送普通 schema。服务端是否强制执行由端点决定；该声明只表明请求想要什么。
+
 ### 运行时更改配置
 
 每次操作捕获当前 `providers` Config 引用。新增或修改的 provider 配置在表单持久化前验证；未更改的目录故障仍可编辑。路由集合或重试策略变化时原子更新注册；如果其他适配器已拥有所请求的路由，则保留先前路由。提供方条目的 profile 字段变化会就地生效，变更后的条目在保存前校验；路由已被其他适配器拥有的条目只让自身失败。配置重载移动条目后，适配器会重新判定每条路由由哪处声明生效。

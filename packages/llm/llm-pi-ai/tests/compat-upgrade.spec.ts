@@ -45,6 +45,39 @@ describe('pi-ai gateway compatibility declarations', () => {
     expect(resolved({ supportsStrictMode: true }, 'google-generative-ai')).toMatchObject({ supportsStrictMode: true })
   })
 
+  it('accepts a partial compat declaration beside other route fields', () => {
+    const providers = Config({ providers: { gateway: {
+      api: 'openai-completions',
+      baseURL: 'https://gateway.test/v1',
+      models: [{ id: 'model' }],
+      compat: { supportsStrictMode: true },
+      headers: { 'x-test': 'yes' },
+    } } })
+    const profile = providers.providers.get().gateway
+    expect(profile?.compat).toMatchObject({ supportsStrictMode: true })
+    expect(profile?.headers).toMatchObject({ 'x-test': 'yes' })
+    expect(resolveProfiles(providers.providers.get() as import('../src/config.ts').Options['providers']).get('gateway')?.piProvider?.getModels()[0]?.compat)
+      .toMatchObject({ supportsStrictMode: true })
+  })
+
+  it('refuses a compat entry with no usable value', () => {
+    expect(() => resolveProfiles({
+      gateway: {
+        api: 'openai-completions',
+        baseURL: 'https://gateway.test/v1',
+        models: [{ id: 'model' }],
+        compat: { supportsStore: [] as never },
+      },
+    })).toThrow(/no usable value/)
+    expect(() => resolveProfiles({
+      gateway: {
+        api: 'openai-completions',
+        baseURL: 'https://gateway.test/v1',
+        models: [{ id: 'model', compat: { vllmPriority: [] as never } }],
+      },
+    })).toThrow(/no usable value/)
+  })
+
   it.each(['chatTemplateKwargs', 'chatTemplateArgs'])('accepts thinking.budget in %s', (field) => {
     const value = { budget: { $var: 'thinking.budget' } }
     expect(resolved({ [field]: value })).toMatchObject({ [field]: value })

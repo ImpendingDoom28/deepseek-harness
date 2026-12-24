@@ -213,6 +213,8 @@ Pi-ai 的 `input` 接受 `text` 和 `image`，且只作用于该模型。显式�
 
 每个开关归属于声明了它的那些协议，因此在某个 `api` 上合法的开关，在另一个上可能被拒绝——报错会点名该协议实际提供哪些。与上面的 `input` 一样，开关陈述的是关于你的端点的一个断言，而不是对它的检查：设置一个网关其实并不需要的开关，只是发出一个不同的请求而已。
 
+端点接受受约束工具 schema 的路由声明 `compat.supportsStrictMode: true`。此后，schema 中声明了 `constrainedSampling` 的工具会传递给 pi-ai，它对每个能转换的 schema 发送 `strict: true` 和转换后的严格 schema；无法转换的 schema 会自行按非严格方式发送，因为声明是 `strict: "prefer"` 而非 `"require"`。未声明支持的路由无论工具声明什么，都发送普通 schema。服务端的强制执行是端点自身的事；声明只表述请求所要求的内容。
+
 全部开关、各自接受的取值，以及接受它们的协议，都列在[生成的 `dsh-llm-pi-ai` 配置参考](../../config-catalog.zh.md#deepseek-aidsh-llm-pi-ai)的 `PiAiCompatProfile` 之下——该参考派生自源码，因此不会落后于适配器实际接受的内容。
 
 ### 由部署方提供的提供商

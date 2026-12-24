@@ -125,6 +125,26 @@ describe('ToolRuntime', () => {
     }
   })
 
+  it('preserves constrained sampling through registry and prompt schema projection', async () => {
+    const ctx = await setup()
+    try {
+      ctx.tools.register(defineContentToolFixture({
+        name: 'constrained',
+        description: '',
+        parameters: {},
+        constrainedSampling: { type: 'json_schema', strict: 'prefer' },
+        async execute() { return [] },
+      }))
+      expect(ctx.tools.getAll()[0]?.constrainedSampling).toEqual({ type: 'json_schema', strict: 'prefer' })
+      expect(projectToolSchema(ctx.tools.getAll()[0]!, true).constrainedSampling)
+        .toEqual({ type: 'json_schema', strict: 'prefer' })
+      expect((await ctx.systemPrompt.assemble()).tools[0]?.constrainedSampling)
+        .toEqual({ type: 'json_schema', strict: 'prefer' })
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   it('registers tools, exposes schemas, and feeds the system-prompt assembly', async () => {
     const ctx = await setup()
     ctx.tools.register(echoTool)
