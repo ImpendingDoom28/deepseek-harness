@@ -128,10 +128,12 @@ describe('SessionController facade', () => {
     ctx.on('api-session/activity', activity)
 
     const session = await createLiveSession(ctx, { id: sessionId, meta: header })
+    // The controller forwards the agent's LIVE phase, not the event payload,
+    // so a running `agent/status` must be paired with a running agent.
     const agent = {
       id: sessionId,
       session,
-      status: 'idle',
+      status: 'running',
       ctx,
     } as Agent
     await registerTestAgent(ctx, agent)

@@ -170,8 +170,12 @@ export class SessionController extends TypertRemoteService {
     }
     ctx.on('agent/created', publishAgentAvailability)
     ctx.on('agent/disposed', publishAgentAvailability)
-    ctx.on('agent/status', ({ agent, status }) => {
-      ctx.emit('api-session/status', agent.id, status === 'running')
+    // Forward the live phase, not the event payload: a listener that wakes
+    // the driver during this dispatch (a queued follow-up) re-enters `running`
+    // before this listener runs, and the payload would still carry the stale
+    // `idle` snapshot, flipping the sidebar spinner off mid-resume.
+    ctx.on('agent/status', ({ agent }) => {
+      ctx.emit('api-session/status', agent.id, agent.status === 'running')
     })
     ctx.on('agent/error', ({ agent, error }) => {
       ctx.emit('api-session/error', agent.id, errorChain(error))
