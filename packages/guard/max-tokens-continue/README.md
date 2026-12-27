@@ -57,11 +57,12 @@ This section explains how the plugin tracks the cap streak and queues the resume
 
 ### Design philosophy
 
-The guard is built on three commitments:
+The guard is built on four commitments:
 
 - **One prompt per streak.** A capped turn draws at most one resume prompt. A resumed turn that caps again ends the streak instead of queueing another, so an exhausted model can never loop on the guard alone.
 - **A human prompt is a new intent.** A `user/message` whose source is `{kind: 'user'}` clears both records, so the next cap of that turn resumes once more.
 - **Queue from idle, not from the event.** The `turn/end` listener runs inside the `turn/end` append publication, where `agent.followup()` reenters the session append and fails. The `agent/status` idle notification is published after that publication and after the phase is idle, so the follow-up wakes a fresh driver that claims it.
+- **Prepend the idle listener.** The listener runs before every other `agent/status` listener, so the follow-up's synchronous wake re-enters `running` before the session-controller reads the live phase. The controller forwards that live phase rather than the event's stale `idle` payload, so the Client never observes the false idle and the sidebar keeps the running spinner for the whole resume.
 
 ### Streak tracking
 
@@ -69,7 +70,7 @@ Two `WeakSet<Session>` records live in `apply`: `owed` marks a capped turn that 
 
 ### Resume delivery
 
-The `agent/status` listener watches for `status: 'idle'`. When the idle session is in `owed`, the listener deletes it and calls `agent.followup()` with a `continue` user message whose source is `{kind: 'max-tokens-continue'}`. The message is a durable session event, so the resume survives restarts and is attributable in the session log.
+The `agent/status` listener watches for `status: 'idle'`. When the idle session is in `owed`, the listener deletes it and calls `agent.followup()` with a `continue` user message whose source is `{kind: 'max-tokens-continue'}`. The message is a durable session event, so the resume survives restarts and is attributable in the session log. The listener is prepended so it runs before the session-controller's: the follow-up re-enters `running` synchronously, and the controller — which forwards the agent's live phase rather than the event's stale `idle` payload — reports `running` for the whole resume, so the sidebar keeps the running spinner.
 
 ### Source map
 

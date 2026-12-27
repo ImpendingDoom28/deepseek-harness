@@ -3,8 +3,9 @@
  * agent loop against a scripted mock adapter (no network): a capped turn
  * queues exactly one durable "continue" prompt that resumes the reply, a
  * resumed turn that caps again does not queue a second prompt, a completed
- * turn never queues one, and a human prompt clears the guard's per-session
- * state so the next cap resumes again.
+ * turn never queues one, a human prompt clears the guard's per-session
+ * state so the next cap resumes again, and the queued resume keeps the
+ * Client's running flag true for the whole cap streak (no false idle).
  */
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
@@ -119,5 +120,30 @@ describe('max-tokens-continue', () => {
       { kind: 'max-tokens' }, { kind: 'completed' }, { kind: 'max-tokens' }, { kind: 'completed' },
     ])
     expect(userMessages(agent).filter(message => message.text === 'continue')).toHaveLength(2)
+  })
+
+  it('keeps the Client running flag true for the whole cap streak', async () => {
+    const ctx = await harness()
+    const adapter = new MockAdapter([maxTokensResponse('first half'), textResponse('second half')])
+    ctx.llm.registerAdapter(['mock'], adapter)
+    const agent = await ctx.agentLoop.create(brandString<SessionId>('a1'), { provider: 'mock', model: 'mock' })
+    // Mirror the session-controller's `api-session/status` forward: it reads
+    // the agent's LIVE phase, not the `agent/status` event payload, and is a
+    // normal-order listener — the guard's prepended listener runs before it.
+    // The sidebar spinner renders this flag, so a stale idle payload would
+    // flicker it off mid-resume.
+    const running: boolean[] = []
+    ctx.on('agent/status', ({ agent: subject }) => {
+      running.push(subject.status === 'running')
+    })
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+
+    // The capped turn's idle is never reported false: the guard's prepended
+    // listener wakes the driver synchronously, so the live phase is already
+    // `running` when this observer reads it. The Client sees running for the
+    // capped turn, the resume, and the final idle.
+    expect(running).toEqual([true, true, true, false])
   })
 })

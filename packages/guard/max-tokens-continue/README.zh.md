@@ -57,11 +57,12 @@ kind: "package-reference"
 
 ### 设计理念
 
-guard 建立在三项承诺之上：
+guard 建立在四项承诺之上：
 
 - **每个连续段一条提示。** 被截断的轮次最多得到一条续写提示。被续写的轮次再次触顶会结束连续段，而不是排队另一条，因此耗尽的模型绝不会仅凭 guard 陷入循环。
 - **用户提示是新意图。** 来源为 `{kind: 'user'}` 的 `user/message` 会清除两条记录，因此该轮次下一次触顶会再续写一次。
 - **从 idle 排队，而非从事件。** `turn/end` 监听器运行在 `turn/end` 追加发布内部，那里 `agent.followup()` 会重入会话追加并失败。`agent/status` 的 idle 通知在该发布之后、且在阶段为 idle 之后发布，因此续写会唤醒一个认领它的新驱动器。
+- **前置 idle 监听器。** 该监听器在所有其他 `agent/status` 监听器之前运行，因此 followup 的同步唤醒会在 session-controller 读取实时阶段之前重新进入 `running`。controller 转发的是实时阶段而非事件里的过期 `idle` 载荷，因此客户端绝不会观察到虚假的 idle，侧边栏在整个续写期间保持运行中的 spinner。
 
 ### 连续段跟踪
 
@@ -69,7 +70,7 @@ guard 建立在三项承诺之上：
 
 ### 续写投递
 
-`agent/status` 监听器观察 `status: 'idle'`。当 idle 会话在 `owed` 中时，监听器删除它并用来源为 `{kind: 'max-tokens-continue'}` 的 `continue` 用户消息调用 `agent.followup()`。这条消息是持久化会话事件，因此续写在重启后仍然保留，并在会话日志中可归属。
+`agent/status` 监听器观察 `status: 'idle'`。当 idle 会话在 `owed` 中时，监听器删除它并用来源为 `{kind: 'max-tokens-continue'}` 的 `continue` 用户消息调用 `agent.followup()`。这条消息是持久化会话事件，因此续写在重启后仍然保留，并在会话日志中可归属。该监听器被前置，因此它在 session-controller 的监听器之前运行：followup 会同步重新进入 `running`，而转发实时阶段（而非事件里过期的 `idle` 载荷）的 controller 会在整个续写期间报告 `running`，因此侧边栏保持运行中的 spinner。
 
 ### 源码地图
 

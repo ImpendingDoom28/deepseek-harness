@@ -16,7 +16,12 @@
  * append publication, where `agent.followup()` reenters the session append and
  * fails. The idle notification is published after that publication and after
  * the phase is idle, so the follow-up wakes a fresh driver that claims it.
- * Configuration and chain semantics live in the package README.
+ * The listener is prepended: it runs before every other `agent/status`
+ * listener, so the follow-up's synchronous wake re-enters `running` before
+ * the session-controller reads the live phase. The controller forwards that
+ * live phase (not the event's stale `idle` payload), so the Client never sees
+ * the false idle and the sidebar keeps the running spinner for the whole
+ * resume. Configuration and chain semantics live in the package README.
  * @module @deepseek-ai/dsh-max-tokens-continue
  */
 
@@ -81,6 +86,10 @@ export function apply(ctx: Context): void {
     owed.add(session)
   })
 
+  // Prepended so this listener runs before every other `agent/status`
+  // listener. The follow-up wakes the driver synchronously, so the guard
+  // claims the idle session before the session-controller's listener reads
+  // the live phase, which then reports `running` for the whole resume.
   ctx.on('agent/status', ({ agent, status }) => {
     if (status !== 'idle' || !owed.has(agent.session)) return
     owed.delete(agent.session)
@@ -88,5 +97,5 @@ export function apply(ctx: Context): void {
       content: [{ type: 'text', text: CONTINUE_TEXT }],
       source: CONTINUE_SOURCE,
     }))
-  })
+  }, { prepend: true })
 }
